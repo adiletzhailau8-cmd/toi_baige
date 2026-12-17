@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>АЙҚАЙ БӘЙГЕСІ — Интерактивті Той Ойыны</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter & Montserrat -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top center, #1e1b4b 0%, #090d24 55%, #020617 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .font-display {
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        /* Неонды тақырып эффектісі */
+        .neon-text-pink {
+            text-shadow: 0 0 10px rgba(236, 72, 153, 0.8), 0 0 25px rgba(236, 72, 153, 0.5);
+        }
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.8), 0 0 25px rgba(34, 211, 238, 0.5);
+        }
+        .neon-text-yellow {
+            text-shadow: 0 0 10px rgba(250, 204, 21, 0.8), 0 0 25px rgba(250, 204, 21, 0.5);
+        }
+
+        /* Жарыс жолағы */
+        .race-track {
+            position: relative;
+            background: rgba(15, 23, 42, 0.75);
+            border-bottom: 1px dashed rgba(148, 163, 184, 0.25);
+        }
+        .finish-line {
+            background-image: linear-gradient(45deg, #fff 25%, transparent 25%),
+                              linear-gradient(-45deg, #fff 25%, transparent 25%),
+                              linear-gradient(45deg, transparent 75%, #fff 75%),
+                              linear-gradient(-45deg, transparent 75%, #fff 75%);
+            background-size: 16px 16px;
+            background-position: 0 0, 0 8px, 8px -8px, -8px 0px;
+            opacity: 0.75;
+        }
+
+        /* Аттың шабу анимациясы */
+        @keyframes gallop {
+            0%, 100% { transform: translateY(0) rotate(-3deg) scaleX(-1); }
+            50% { transform: translateY(-5px) rotate(4deg) scaleX(-1); }
+        }
+        .horse-gallop {
+            display: inline-block;
+            transform: scaleX(-1);
+            animation: gallop 0.35s infinite ease-in-out;
+            filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.6));
+        }
+
+        /* Қонақ экранындағы батырма пульсациясы */
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 20px rgba(236, 72, 153, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(236, 72, 153, 0); }
+        }
+        .shout-btn-active {
+            animation: pulse-ring 1.5s infinite;
+        }
+
+        /* Конфетти анимациясы */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            top: -10px;
+            z-index: 100;
+            pointer-events: none;
+            animation: fall linear forwards;
+        }
+        @keyframes fall {
+            to { transform: translateY(110vh) rotate(720deg); }
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.5); border-radius: 9999px; }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen selection:bg-pink-500 selection:text-white">
+
+    <!-- Хабарлама терезесі (alert орнына) -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden px-6 py-3 rounded-2xl bg-slate-900/95 border border-cyan-400/50 text-white shadow-2xl shadow-cyan-500/20 font-semibold text-sm sm:text-base transition-all duration-300">
+        Хабарлама
+    </div>
+
+    <!-- ==========================================
+         1. БАСТАПҚЫ РЕЖИМ ТАҢДАУ ЭКРАНЫ
+         ========================================== -->
+    <div id="view-landing" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+        <div class="max-w-xl w-full bg-slate-900/70 backdrop-blur-xl border border-indigo-500/30 rounded-3xl p-8 sm:p-10 shadow-2xl">
+            <div class="text-6xl mb-4">🐎</div>
+            <h1 class="font-display text-4xl sm:text-5xl font-black tracking-tight bg-gradient-to-r from-yellow-300 via-pink-500 to-cyan-400 bg-clip-text text-transparent mb-3">
+                АЙҚАЙ БӘЙГЕСІ
+            </h1>
+            <p class="text-slate-300 text-base sm:text-lg mb-8">
+                Тойға арналған интерактивті LED-экран ойыны! Кім қатты айқайласа, соның аты мәреге бірінші жетеді!
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <button onclick="switchMode('host')" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 font-bold text-lg shadow-lg shadow-indigo-600/30 transition transform hover:scale-[1.02] active:scale-95">
+                    🖥️ LED Экран (Жүргізуші)
+                </button>
+                <button onclick="switchMode('player')" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 font-bold text-lg shadow-lg shadow-pink-600/30 transition transform hover:scale-[1.02] active:scale-95">
+                    📱 Қонақ (Телефон)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         2. LED ЭКРАН (ЖҮРГІЗУШІ / ХОСТ РЕЖИМІ)
+         ========================================== -->
+    <div id="view-host" class="hidden flex-1 flex flex-col w-full h-screen overflow-hidden">
+        
+        <!-- 2A. ЛОББИ (КҮТУ ЭКРАНЫ) -->
+        <div id="host-lobby" class="flex-1 flex flex-col p-4 sm:p-6 lg:p-8 justify-between overflow-y-auto">
+            <!-- Жоғарғы тақырып -->
+            <div class="text-center mb-4">
+                <h1 class="font-display text-4xl sm:text-6xl font-black tracking-wide bg-gradient-to-r from-cyan-400 via-pink-500 to-yellow-300 bg-clip-text text-transparent drop-shadow-lg">
+                    АЙҚАЙ БӘЙГЕСІ
+                </h1>
+                <p class="text-cyan-200 text-base sm:text-xl mt-1 font-medium">
+                    Кім қатты айқайласа, соның аты жылдам шабады! Мәреге бірінші жеткен — жеңімпаз!
+                </p>
+            </div>
+
+            <!-- Негізгі 3 баған -->
+            <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center max-w-[1600px] w-full mx-auto my-2">
+                
+                <!-- Сол жақ: Ойын ережесі -->
+                <div class="lg:col-span-3 bg-slate-900/65 backdrop-blur-md border border-indigo-400/25 rounded-3xl p-6 space-y-5 shadow-xl">
+                    <h2 class="text-xl font-black text-yellow-300 uppercase tracking-wider border-b border-white/10 pb-2">
+                        Ойын ережесі
+                    </h2>
+                    <ul class="space-y-4 text-base sm:text-lg font-medium text-slate-100">
+                        <li class="flex items-start gap-3">
+                            <span class="flex-shrink-0 w-8 h-8 rounded-full bg-pink-500 text-white font-bold flex items-center justify-center">1</span>
+                            <span>Камераны <strong>QR-кодқа</strong> бағыттаңыз</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="flex-shrink-0 w-8 h-8 rounded-full bg-cyan-500 text-slate-950 font-bold flex items-center justify-center">2</span>
+                            <span>Өз <strong>есіміңізді</strong> жазыңыз</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="flex-shrink-0 w-8 h-8 rounded-full bg-yellow-400 text-slate-950 font-bold flex items-center justify-center">3</span>
+                            <span><strong>Микрофонға</strong> рұқсат беріңіз</span>
+                        </li>
+                        <li class="flex items-start gap-3">
+                            <span class="flex-shrink-0 w-8 h-8 rounded-full bg-emerald-400 text-slate-950 font-bold flex items-center justify-center">4</span>
+                            <span>Стартты күтіп, <strong>қатты АЙҚАЙЛАҢЫЗ!</strong></span>
+                        </li>
+                    </ul>
+                    <div class="pt-2 border-t border-white/10 text-xs text-slate-400 break-all">
+                        Бөлме коды: <span id="host-room-code" class="text-cyan-300 font-bold text-sm"></span>
+                    </div>
+                </div>
+
+                <!-- Орта: Үлкен QR-код -->
+                <div class="lg:col-span-5 flex flex-col items-center justify-center">
+                    <div class="bg-white p-5 sm:p-6 rounded-3xl shadow-[0_0_50px_rgba(56,189,248,0.35)] border-4 border-cyan-400/50">
+                        <div id="qrcode" class="flex items-center justify-center"></div>
+                    </div>
+                    <p id="join-url-text" class="mt-4 text-xs sm:text-sm text-cyan-300/90 bg-slate-900/80 px-4 py-2 rounded-full border border-cyan-500/30 break-all max-w-full text-center"></p>
+                    <button onclick="copyJoinUrl()" class="mt-2 px-4 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-semibold transition">
+                        📋 Сілтемені көшіру
+                    </button>
+                    <p id="blob-warning" class="hidden mt-3 text-xs text-amber-300 bg-amber-500/15 border border-amber-400/40 rounded-2xl px-4 py-2 max-w-sm text-center leading-relaxed">
+                        ⚠️ Бұл алдын ала қарау (blob) сілтемесі болғандықтан, телефон камерасы аша алмайды. Ойынды тойда қолдану үшін осы файлды <strong>Netlify Drop</strong> немесе <strong>GitHub Pages</strong>-ке жүктеп ашыңыз.
+                    </p>
+                </div>
+
+                <!-- Оң жақ: Қатысушылар тізімі -->
+                <div class="lg:col-span-4 bg-slate-900/65 backdrop-blur-md border border-pink-400/25 rounded-3xl p-6 flex flex-col h-[340px] lg:h-[420px] shadow-xl">
+                    <div class="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
+                        <h2 class="text-xl font-black text-white uppercase tracking-wider">Қатысушылар</h2>
+                        <span id="host-player-count" class="px-4 py-1 rounded-full bg-yellow-400 text-slate-950 font-black text-2xl">0</span>
+                    </div>
+                    <div id="host-player-list" class="flex-1 overflow-y-auto flex flex-wrap content-start gap-2.5 pr-1">
+                        <p id="empty-players-msg" class="text-slate-400 text-sm italic w-full text-center mt-10">
+                            Әзірге ешкім қосылмады. Қонақтар QR-кодты сканерлеуі керек немесе «Тест ойыншыларын қосу» батырмасын басыңыз.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Төменгі басқару батырмалары -->
+            <div class="flex flex-wrap items-center justify-center gap-4 pt-4">
+                <button onclick="startRace()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-display font-black text-2xl shadow-[0_0_25px_rgba(250,204,21,0.5)] transition transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                    ▶ БАСТАУ
+                </button>
+                <button onclick="addDemoPlayers()" class="px-6 py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 font-bold text-lg transition transform hover:scale-105 active:scale-95">
+                    🤖 Тест ойыншыларын қосу (+10)
+                </button>
+                <button onclick="toggleFullScreen()" class="px-6 py-4 rounded-2xl bg-indigo-700 hover:bg-indigo-600 text-white font-bold text-lg shadow-lg transition transform hover:scale-105 active:scale-95">
+                    ⛶ Толық экран
+                </button>
+            </div>
+        </div>
+
+        <!-- 2B. ЖАРЫС ЭКРАНЫ (120 СЕКУНД) -->
+        <div id="host-racing" class="hidden flex-1 flex flex-col w-full h-screen overflow-hidden">
+            <!-- Жоғарғы панель -->
+            <div class="flex flex-wrap items-center justify-between px-6 py-3 bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-950 border-b-2 border-pink-500/50 shadow-lg z-10">
+                <div class="flex items-center gap-3">
+                    <h2 class="font-display text-2xl sm:text-4xl font-black bg-gradient-to-r from-pink-500 to-yellow-300 bg-clip-text text-transparent neon-text-pink">
+                        АЙҚАЙ БӘЙГЕСІ
+                    </h2>
+                </div>
+                <div class="text-center">
+                    <span class="font-display text-lg sm:text-3xl font-black text-cyan-300 neon-text-cyan animate-pulse">
+                        ТЕЛЕФОНҒА АЙҚАЙЛАҢЫЗ! 🎤
+                    </span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div id="race-timer" class="font-display text-3xl sm:text-5xl font-black text-yellow-300 neon-text-yellow tabular-nums bg-slate-900/90 px-4 py-1 rounded-2xl border border-yellow-400/50">
+                        02:00
+                    </div>
+                    <button onclick="finishRace()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-sm">
+                        Аяқтау
+                    </button>
+                </div>
+            </div>
+
+            <!-- Жарыс жолақтары -->
+            <div class="relative flex-1 overflow-y-auto px-4 py-2 bg-[#070b1e]">
+                <!-- Мәре сызығы (оң жақ шет) -->
+                <div class="finish-line fixed top-[74px] bottom-0 right-4 w-6 sm:w-8 z-20 pointer-events-none border-l-2 border-yellow-300 shadow-[0_0_20px_rgba(250,204,21,0.5)]"></div>
+                <div id="race-tracks-container" class="flex flex-col justify-start gap-1.5 pr-12 min-h-full">
+                    <!-- Жолақтар JS арқылы қосылады -->
+                </div>
+            </div>
+        </div>
+
+        <!-- 2C. МӘРЕ ЖӘНЕ ЖЕҢІМПАЗ ЭКРАНЫ -->
+        <div id="host-finished" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center relative overflow-y-auto">
+            <div class="max-w-4xl w-full bg-slate-900/80 backdrop-blur-xl border-2 border-yellow-400/50 rounded-3xl p-8 sm:p-12 shadow-[0_0_80px_rgba(250,204,21,0.25)]">
+                <div class="text-6xl sm:text-7xl mb-2">🏆</div>
+                <h2 class="font-display text-3xl sm:text-5xl font-black text-yellow-300 neon-text-yellow uppercase mb-2">
+                    ЖЕҢІМПАЗ АНЫҚТАЛДЫ!
+                </h2>
+                <p class="text-slate-300 text-lg mb-8">Бәйгенің қорытындысы:</p>
+
+                <!-- 1-орын -->
+                <div id="winner-1-card" class="bg-gradient-to-r from-amber-500/30 via-yellow-400/40 to-amber-500/30 border-2 border-yellow-300 rounded-3xl p-6 mb-6 transform scale-105 shadow-2xl">
+                    <div class="text-yellow-300 font-bold text-xl uppercase tracking-widest mb-1">🥇 1-ОРЫН — ЧЕМПИОН</div>
+                    <div id="winner-1-name" class="font-display text-4xl sm:text-6xl font-black text-white drop-shadow-md">---</div>
+                    <div id="winner-1-score" class="text-yellow-200 font-bold text-lg mt-1"></div>
+                </div>
+
+                <!-- 2 және 3 орындар -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-8">
+                    <div class="bg-slate-800/80 border border-slate-400/50 rounded-2xl p-4">
+                        <div class="text-slate-300 font-bold text-sm uppercase mb-1">🥈 2-ОРЫН</div>
+                        <div id="winner-2-name" class="font-display text-2xl sm:text-3xl font-black text-white">---</div>
+                    </div>
+                    <div class="bg-slate-800/80 border border-amber-700/50 rounded-2xl p-4">
+                        <div class="text-amber-500 font-bold text-sm uppercase mb-1">🥉 3-ОРЫН</div>
+                        <div id="winner-3-name" class="font-display text-2xl sm:text-3xl font-black text-white">---</div>
+                    </div>
+                </div>
+
+                <button onclick="resetGame()" class="px-10 py-4 rounded-2xl bg-gradient-to-r from-cyan-400 to-blue-500 hover:from-cyan-300 hover:to-blue-400 text-slate-950 font-display font-black text-2xl shadow-lg shadow-cyan-500/30 transition transform hover:scale-105 active:scale-95">
+                    🔄 ЖАҢА ОЙЫН
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         3. ҚОНАҚ (ТЕЛЕФОН) РЕЖИМІ
+         ========================================== -->
+    <div id="view-player" class="hidden flex-1 flex flex-col items-center justify-center p-4 min-h-screen">
+        <div class="w-full max-w-md bg-slate-900/85 backdrop-blur-xl border border-indigo-500/40 rounded-3xl p-6 shadow-2xl text-center">
+            
+            <div class="flex items-center justify-center gap-2 mb-4">
+                <span class="text-3xl">🐎</span>
+                <h1 class="font-display text-2xl font-black bg-gradient-to-r from-yellow-300 to-pink-500 bg-clip-text text-transparent">
+                    АЙҚАЙ БӘЙГЕСІ
+                </h1>
+            </div>
+
+            <!-- 3A. Есімін енгізу -->
+            <div id="player-step-join" class="space-y-5">
+                <p class="text-slate-300 text-base">Бәйгеге қатысу үшін есіміңізді жазыңыз:</p>
+                <input type="text" id="player-name-input" maxlength="18" placeholder="Есіміңізді жазыңыз..." 
+                    class="w-full px-5 py-4 rounded-2xl bg-slate-950 border-2 border-cyan-500/50 text-white text-center text-xl font-bold placeholder-slate-500 focus:outline-none focus:border-pink-500 transition">
+                <button onclick="joinGame()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-600 hover:from-pink-400 hover:to-rose-500 text-white font-display font-black text-xl shadow-lg shadow-pink-500/30 transition transform active:scale-95">
+                    ОЙЫНҒА ҚОСЫЛУ
+                </button>
+            </div>
+
+            <!-- 3B. Күту экраны -->
+            <div id="player-step-waiting" class="hidden space-y-5 py-4">
+                <div class="text-5xl animate-bounce">🎤</div>
+                <h2 class="text-2xl font-black text-yellow-300">Сәттілік, <span id="player-display-name"></span>!</h2>
+                <p id="mic-status-text" class="text-emerald-300 text-sm font-semibold bg-emerald-500/15 py-2 px-4 rounded-xl border border-emerald-500/30">
+                    Микрофон тексерілуде...
+                </p>
+                <p class="text-slate-300 text-lg animate-pulse">
+                    Жүргізушінің стартын күтіңіз...
+                </p>
+                <button onclick="initMicrophone()" class="text-xs text-cyan-300 underline">
+                    Микрофонға қайта рұқсат сұрау
+                </button>
+            </div>
+
+            <!-- 3C. Ойын кезінде (Айқайлау + Tap-to-boost) -->
+            <div id="player-step-racing" class="hidden space-y-6">
+                <div class="bg-slate-950/80 rounded-2xl p-3 border border-indigo-500/30">
+                    <div class="text-xs text-slate-400 uppercase font-bold mb-1">Дауыс қаттылығы (VU Meter)</div>
+                    <div class="w-full h-6 bg-slate-800 rounded-full overflow-hidden p-1">
+                        <div id="vu-meter-bar" class="h-full w-0 rounded-full bg-gradient-to-r from-emerald-400 via-yellow-400 to-rose-500 transition-all duration-75"></div>
+                    </div>
+                </div>
+
+                <div class="text-sm text-cyan-300 font-bold">
+                    Сіздің прогресс: <span id="player-my-progress" class="text-yellow-300 text-xl">0%</span>
+                </div>
+
+                <!-- Үлкен батырма (әрі айқайды тексеру, әрі tap-to-boost) -->
+                <button id="btn-shout" onmousedown="tapBoost()" ontouchstart="handleTapTouch(event)"
+                    class="shout-btn-active w-52 h-52 mx-auto rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-amber-500 border-8 border-white/20 shadow-[0_0_40px_rgba(236,72,153,0.6)] flex flex-col items-center justify-center text-white font-display font-black transition transform active:scale-90 select-none">
+                    <span class="text-5xl mb-1">📣</span>
+                    <span class="text-2xl leading-tight">АЙҚАЙЛА!</span>
+                    <span class="text-xs font-sans font-semibold opacity-90 mt-1">немесе ЖИІ БАС!</span>
+                </button>
+            </div>
+
+            <!-- 3D. Ойын аяқталды -->
+            <div id="player-step-finished" class="hidden space-y-4 py-6">
+                <div class="text-6xl">🏁</div>
+                <h2 class="font-display text-3xl font-black text-yellow-300">ЖАРЫС АЯҚТАЛДЫ!</h2>
+                <p class="text-slate-300 text-lg">Жеңімпазды LED экраннан қараңыз!</p>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==========================================
+         FIREBASE & GAME LOGIC
+         ========================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, collection, onSnapshot, getDocs, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Глобалды айнымалылар
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'aiqai-baigesi-app';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db, currentUser = null;
+        let currentRoomId = null;
+        let currentMode = null;
+        let myPlayerId = null;
+        let myPlayerName = "";
+        let myProgress = 0;
+
+        // Ойын күйі
+        let roomStatus = 'lobby'; // lobby | racing | finished
+        let playersMap = {};
+        let raceTimerInterval = null;
+        let demoBotInterval = null;
+        let remainingSeconds = 120; // 2 минут
+
+        // Web Audio API
+        let audioCtx = null;
+        let analyser = null;
+        let micStream = null;
+        let micActive = false;
+        let micLoopId = null;
+        let lastSyncTime = 0;
+
+        // Неон түстер палитрасы
+        const NEON_COLORS = [
+            'from-pink-500 to-rose-400',
+            'from-cyan-500 to-blue-400',
+            'from-amber-400 to-orange-500',
+            'from-emerald-400 to-teal-500',
+            'from-purple-500 to-indigo-400',
+            'from-fuchsia-500 to-pink-400',
+            'from-yellow-400 to-amber-500',
+            'from-sky-400 to-cyan-500'
+        ];
+
+        // Қазақ есімдері (тест ойыншылары үшін)
+        const DEMO_NAMES = [
+            "Айгүл", "Нұрлан", "Мәдина", "Ержан", "Сәуле", 
+            "Әділет", "Гүлмира", "Асылхан", "Алия", "Талғат"
+        ];
+
+        // Toast хабарлама
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3200);
+        }
+        window.showToast = showToast;
+
+        // Firebase инициализациясы
+        async function initFirebase() {
+            if (!firebaseConfig) {
+                console.warn("Firebase config табылмады. Тек жергілікті демо режимде жұмыс істейді.");
+                return false;
+            }
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                return true;
+            } catch (err) {
+                console.error("Firebase қатесі:", err);
+                return false;
+            }
+        }
+
+        // URL параметрлерін оқу
+        function parseParams() {
+            const params = new URLSearchParams(window.location.search);
+            currentRoomId = params.get('room') || Math.random().toString(36).substring(2, 7).toUpperCase();
+            currentMode = params.get('mode');
+        }
+
+        // Режим ауыстыру
+        window.switchMode = function(mode) {
+            currentMode = mode;
+            if (window.location.protocol !== 'blob:') {
+                try {
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('room', currentRoomId);
+                    url.searchParams.set('mode', mode);
+                    window.history.replaceState({}, '', url.toString());
+                } catch (err) {
+                    console.warn("History replaceState skipped:", err);
+                }
+            }
+            renderAppMode();
+        };
+
+        async function renderAppMode() {
+            document.getElementById('view-landing').classList.add('hidden');
+            document.getElementById('view-host').classList.add('hidden');
+            document.getElementById('view-player').classList.add('hidden');
+
+            if (currentMode === 'host') {
+                document.getElementById('view-host').classList.remove('hidden');
+                setupHost();
+            } else if (currentMode === 'player') {
+                document.getElementById('view-player').classList.remove('hidden');
+                setupPlayer();
+            } else {
+                document.getElementById('view-landing').classList.remove('hidden');
+            }
+        }
+
+        // Firestore жолдары (Strict Rule 1)
+        function getRoomDocRef() {
+            return doc(db, 'artifacts', appId, 'public', 'data', `rooms_${currentRoomId}`, 'state');
+        }
+        function getPlayersColRef() {
+            return collection(db, 'artifacts', appId, 'public', 'data', `players_${currentRoomId}`);
+        }
+        function getPlayerDocRef(pid) {
+            return doc(db, 'artifacts', appId, 'public', 'data', `players_${currentRoomId}`, pid);
+        }
+
+        // ==========================================
+        // ХОСТ (LED ЭКРАН) ЛОГИКАСЫ
+        // ==========================================
+        let currentJoinUrl = '';
+
+        window.copyJoinUrl = function() {
+            if (!currentJoinUrl) return;
+            const temp = document.createElement('textarea');
+            temp.value = currentJoinUrl;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                showToast('Сілтеме көшірілді!');
+            } catch (err) {
+                showToast('Көшіру мүмкін болмады');
+            }
+            document.body.removeChild(temp);
+        };
+
+        async function setupHost() {
+            document.getElementById('host-room-code').textContent = currentRoomId;
+            
+            // QR-код жасау
+            const baseUrl = window.location.href.split('?')[0];
+            currentJoinUrl = `${baseUrl}?room=${currentRoomId}&mode=player`;
+            document.getElementById('join-url-text').textContent = currentJoinUrl;
+
+            const isPreviewBlob = window.location.protocol === 'blob:';
+            const blobWarning = document.getElementById('blob-warning');
+            if (blobWarning) {
+                blobWarning.classList.toggle('hidden', !isPreviewBlob);
+            }
+
+            const qrContainer = document.getElementById('qrcode');
+            qrContainer.innerHTML = '';
+            new QRCode(qrContainer, {
+                text: currentJoinUrl,
+                width: 240,
+                height: 240,
+                colorDark: "#020617",
+                colorLight: "#ffffff",
+                correctLevel: QRCode.CorrectLevel.H
+            });
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(getRoomDocRef(), { status: 'lobby', updatedAt: Date.now() }, { merge: true });
+                } catch (e) { console.error(e); }
+
+                // Бөлме күйін тыңдау
+                onSnapshot(getRoomDocRef(), (snap) => {
+                    if (snap.exists()) {
+                        const data = snap.data();
+                        if (data.status && data.status !== roomStatus) {
+                            roomStatus = data.status;
+                            updateHostScreen();
+                        }
+                    }
+                }, (err) => console.error("Room snapshot error:", err));
+
+                // Ойыншыларды тыңдау
+                onSnapshot(getPlayersColRef(), (snap) => {
+                    playersMap = {};
+                    snap.forEach(d => {
+                        playersMap[d.id] = { id: d.id, ...d.data() };
+                    });
+                    renderHostLobbyPlayers();
+                    if (roomStatus === 'racing') {
+                        renderRaceTracks();
+                    }
+                }, (err) => console.error("Players snapshot error:", err));
+            }
+        }
+
+        function updateHostScreen() {
+            document.getElementById('host-lobby').classList.add('hidden');
+            document.getElementById('host-racing').classList.add('hidden');
+            document.getElementById('host-finished').classList.add('hidden');
+
+            if (roomStatus === 'lobby') {
+                document.getElementById('host-lobby').classList.remove('hidden');
+            } else if (roomStatus === 'racing') {
+                document.getElementById('host-racing').classList.remove('hidden');
+                renderRaceTracks();
+            } else if (roomStatus === 'finished') {
+                document.getElementById('host-finished').classList.remove('hidden');
+                renderWinners();
+            }
+        }
+
+        function renderHostLobbyPlayers() {
+            const list = Object.values(playersMap);
+            document.getElementById('host-player-count').textContent = list.length;
+            const container = document.getElementById('host-player-list');
+            
+            if (list.length === 0) {
+                container.innerHTML = `<p id="empty-players-msg" class="text-slate-400 text-sm italic w-full text-center mt-10">Әзірге ешкім қосылмады. Қонақтар QR-кодты сканерлеуі керек немесе «Тест ойыншыларын қосу» батырмасын басыңыз.</p>`;
+                return;
+            }
+
+            container.innerHTML = list.map((p, idx) => {
+                const color = NEON_COLORS[idx % NEON_COLORS.length];
+                return `
+                    <div class="px-4 py-1.5 rounded-full bg-gradient-to-r ${color} text-white font-bold text-sm sm:text-base shadow-md flex items-center gap-1.5">
+                        <span>${escapeHtml(p.name)}</span>
+                        <span class="text-xs opacity-90">🐎</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Тест ойыншыларын қосу
+        window.addDemoPlayers = async function() {
+            for (let i = 0; i < DEMO_NAMES.length; i++) {
+                const pid = `bot_${i + 1}`;
+                const colorIdx = i % NEON_COLORS.length;
+                const botData = {
+                    name: DEMO_NAMES[i],
+                    progress: 0,
+                    colorIdx,
+                    isBot: true,
+                    updatedAt: Date.now()
+                };
+                playersMap[pid] = { id: pid, ...botData };
+                if (db && currentUser) {
+                    setDoc(getPlayerDocRef(pid), botData).catch(e => console.error(e));
+                }
+            }
+            renderHostLobbyPlayers();
+            showToast("10 тест ойыншысы қосылды!");
+        };
+
+        // Жарысты бастау
+        window.startRace = async function() {
+            if (Object.keys(playersMap).length === 0) {
+                showToast("Кем дегенде 1 ойыншы болуы керек!");
+                return;
+            }
+
+            roomStatus = 'racing';
+            remainingSeconds = 120;
+            updateTimerDisplay();
+
+            // Барлық ойыншының прогресін 0-ге түсіру
+            for (const pid of Object.keys(playersMap)) {
+                playersMap[pid].progress = 0;
+                if (db && currentUser) {
+                    updateDoc(getPlayerDocRef(pid), { progress: 0 }).catch(() => {});
+                }
+            }
+
+            if (db && currentUser) {
+                await setDoc(getRoomDocRef(), { status: 'racing', startedAt: Date.now() }, { merge: true });
+            }
+
+            updateHostScreen();
+            startHostTimer();
+            startDemoBotsLoop();
+        };
+
+        function startHostTimer() {
+            clearInterval(raceTimerInterval);
+            raceTimerInterval = setInterval(() => {
+                remainingSeconds--;
+                updateTimerDisplay();
+                if (remainingSeconds <= 0) {
+                    finishRace();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(remainingSeconds / 60);
+            const s = remainingSeconds % 60;
+            document.getElementById('race-timer').textContent = 
+                `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function startDemoBotsLoop() {
+            clearInterval(demoBotInterval);
+            demoBotInterval = setInterval(() => {
+                if (roomStatus !== 'racing') return;
+                let someoneWon = false;
+
+                Object.values(playersMap).forEach(p => {
+                    if (p.isBot) {
+                        const boost = Math.random() * 1.4;
+                        p.progress = Math.min(100, (p.progress || 0) + boost);
+                        if (p.progress >= 100) someoneWon = true;
+                        if (db && currentUser) {
+                            updateDoc(getPlayerDocRef(p.id), { progress: p.progress }).catch(() => {});
+                        }
+                    }
+                });
+
+                renderRaceTracks();
+                if (someoneWon) {
+                    finishRace();
+                }
+            }, 400);
+        }
+
+        function renderRaceTracks() {
+            const container = document.getElementById('race-tracks-container');
+            const list = Object.values(playersMap);
+
+            let someoneWon = false;
+
+            container.innerHTML = list.map((p, idx) => {
+                const prog = Math.min(100, Math.max(0, Number(p.progress || 0)));
+                if (prog >= 100) someoneWon = true;
+                const color = NEON_COLORS[(p.colorIdx ?? idx) % NEON_COLORS.length];
+
+                return `
+                    <div class="race-track w-full h-11 sm:h-12 rounded-xl flex items-center px-1 overflow-hidden">
+                        <!-- Прогресс жолағы -->
+                        <div class="relative h-8 sm:h-9 rounded-lg bg-gradient-to-r ${color} flex items-center justify-end pr-2 shadow-lg transition-all duration-150 ease-linear"
+                             style="width: ${Math.max(12, prog)}%;">
+                            <span class="font-bold text-white text-xs sm:text-sm whitespace-nowrap drop-shadow truncate mr-1">
+                                ${escapeHtml(p.name)}
+                            </span>
+                            <span class="horse-gallop text-xl sm:text-2xl flex-shrink-0">🐎</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (someoneWon && roomStatus === 'racing') {
+                finishRace();
+            }
+        }
+
+        window.finishRace = async function() {
+            if (roomStatus === 'finished') return;
+            roomStatus = 'finished';
+            clearInterval(raceTimerInterval);
+            clearInterval(demoBotInterval);
+
+            if (db && currentUser) {
+                await setDoc(getRoomDocRef(), { status: 'finished', finishedAt: Date.now() }, { merge: true });
+            }
+            updateHostScreen();
+            launchConfetti();
+        };
+
+        function renderWinners() {
+            const sorted = Object.values(playersMap).sort((a, b) => (b.progress || 0) - (a.progress || 0));
+            
+            const w1 = sorted[0];
+            const w2 = sorted[1];
+            const w3 = sorted[2];
+
+            document.getElementById('winner-1-name').textContent = w1 ? w1.name : '---';
+            document.getElementById('winner-1-score').textContent = w1 ? `Мәре: ${Math.round(w1.progress || 0)}%` : '';
+            document.getElementById('winner-2-name').textContent = w2 ? w2.name : '---';
+            document.getElementById('winner-3-name').textContent = w3 ? w3.name : '---';
+        }
+
+        window.resetGame = async function() {
+            roomStatus = 'lobby';
+            remainingSeconds = 120;
+            clearInterval(raceTimerInterval);
+            clearInterval(demoBotInterval);
+
+            if (db && currentUser) {
+                try {
+                    const snap = await getDocs(getPlayersColRef());
+                    for (const d of snap.docs) {
+                        await deleteDoc(d.ref);
+                    }
+                    await setDoc(getRoomDocRef(), { status: 'lobby', updatedAt: Date.now() }, { merge: true });
+                } catch (e) { console.error(e); }
+            }
+            playersMap = {};
+            renderHostLobbyPlayers();
+            updateHostScreen();
+        };
+
+        window.toggleFullScreen = function() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => showToast("Толық экран қатесі: " + err.message));
+            } else {
+                document.exitFullscreen();
+            }
+        };
+
+        function launchConfetti() {
+            const colors = ['#facc15', '#ec4899', '#22d3ee', '#34d399', '#ffffff', '#f97316'];
+            for (let i = 0; i < 90; i++) {
+                const el = document.createElement('div');
+                el.className = 'confetti rounded-sm';
+                el.style.left = Math.random() * 100 + 'vw';
+                el.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                el.style.animationDuration = (Math.random() * 2 + 2.5) + 's';
+                el.style.opacity = Math.random() + 0.5;
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 5000);
+            }
+        }
+
+        // ==========================================
+        // ҚОНАҚ (ТЕЛЕФОН) ЛОГИКАСЫ
+        // ==========================================
+        function setupPlayer() {
+            if (db && currentUser) {
+                onSnapshot(getRoomDocRef(), (snap) => {
+                    if (snap.exists()) {
+                        const status = snap.data().status;
+                        roomStatus = status;
+                        if (myPlayerId) {
+                            updatePlayerScreen();
+                        }
+                    }
+                }, (err) => console.error(err));
+            }
+        }
+
+        window.joinGame = async function() {
+            const input = document.getElementById('player-name-input');
+            const name = input.value.trim();
+            if (!name) {
+                showToast("Есіміңізді жазыңыз!");
+                return;
+            }
+            myPlayerName = name;
+            myPlayerId = currentUser ? currentUser.uid : 'p_' + Math.random().toString(36).substring(2, 9);
+            myProgress = 0;
+
+            document.getElementById('player-display-name').textContent = myPlayerName;
+
+            if (db && currentUser) {
+                try {
+                    await setDoc(getPlayerDocRef(myPlayerId), {
+                        name: myPlayerName,
+                        progress: 0,
+                        colorIdx: Math.floor(Math.random() * NEON_COLORS.length),
+                        isBot: false,
+                        updatedAt: Date.now()
+                    });
+                } catch (e) {
+                    console.error(e);
+                }
+            }
+
+            updatePlayerScreen();
+            initMicrophone();
+        };
+
+        function updatePlayerScreen() {
+            document.getElementById('player-step-join').classList.add('hidden');
+            document.getElementById('player-step-waiting').classList.add('hidden');
+            document.getElementById('player-step-racing').classList.add('hidden');
+            document.getElementById('player-step-finished').classList.add('hidden');
+
+            if (roomStatus === 'racing') {
+                document.getElementById('player-step-racing').classList.remove('hidden');
+                startMicReading();
+            } else if (roomStatus === 'finished') {
+                document.getElementById('player-step-finished').classList.remove('hidden');
+                stopMicReading();
+            } else {
+                document.getElementById('player-step-waiting').classList.remove('hidden');
+            }
+        }
+
+        // Микрофонды іске қосу (Web Audio API)
+        window.initMicrophone = async function() {
+            const statusText = document.getElementById('mic-status-text');
+            try {
+                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                    throw new Error("Микрофон қолжетімсіз");
+                }
+                micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                const source = audioCtx.createMediaStreamSource(micStream);
+                analyser = audioCtx.createAnalyser();
+                analyser.fftSize = 256;
+                source.connect(analyser);
+                micActive = true;
+                statusText.textContent = "✅ Микрофон дайын! Стартта қатты айқайлаңыз!";
+                statusText.className = "text-emerald-300 text-sm font-semibold bg-emerald-500/15 py-2 px-4 rounded-xl border border-emerald-500/30";
+            } catch (err) {
+                micActive = false;
+                statusText.textContent = "⚠️ Микрофон өшірулі. Ойында батырманы ЖИІ БАСЫП жарыса аласыз!";
+                statusText.className = "text-amber-300 text-sm font-semibold bg-amber-500/15 py-2 px-4 rounded-xl border border-amber-500/30";
+            }
+        };
+
+        function startMicReading() {
+            if (micLoopId) cancelAnimationFrame(micLoopId);
+            const dataArray = analyser ? new Uint8Array(analyser.frequencyBinCount) : null;
+
+            function loop() {
+                if (roomStatus !== 'racing') return;
+
+                if (micActive && analyser && dataArray) {
+                    analyser.getByteFrequencyData(dataArray);
+                    let sum = 0;
+                    for (let i = 0; i < dataArray.length; i++) {
+                        sum += dataArray[i];
+                    }
+                    const avg = sum / dataArray.length;
+                    const normalized = Math.min(100, (avg / 90) * 100);
+
+                    document.getElementById('vu-meter-bar').style.width = normalized + '%';
+
+                    // Егер дауыс жеткілікті қатты болса, прогресс қосу
+                    if (avg > 18) {
+                        addProgress((avg - 15) * 0.045);
+                    }
+                }
+                micLoopId = requestAnimationFrame(loop);
+            }
+            loop();
+        }
+
+        function stopMicReading() {
+            if (micLoopId) cancelAnimationFrame(micLoopId);
+        }
+
+        // Резервтік басу (Tap-to-boost)
+        window.tapBoost = function() {
+            if (roomStatus !== 'racing') return;
+            addProgress(2.8);
+            const bar = document.getElementById('vu-meter-bar');
+            bar.style.width = '90%';
+            setTimeout(() => { if (!micActive) bar.style.width = '10%'; }, 120);
+        };
+        window.handleTapTouch = function(e) {
+            e.preventDefault();
+            tapBoost();
+        };
+
+        function addProgress(amount) {
+            if (myProgress >= 100) return;
+            myProgress = Math.min(100, myProgress + amount);
+            document.getElementById('player-my-progress').textContent = Math.round(myProgress) + '%';
+
+            const now = Date.now();
+            if (now - lastSyncTime > 120 || myProgress >= 100) {
+                lastSyncTime = now;
+                if (db && currentUser && myPlayerId) {
+                    updateDoc(getPlayerDocRef(myPlayerId), {
+                        progress: myProgress,
+                        updatedAt: now
+                    }).catch(() => {});
+                }
+            }
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Іске қосу
+        window.addEventListener('load', async () => {
+            parseParams();
+            await initFirebase();
+            renderAppMode();
+        });
+    </script>
+</body>
+</html>
